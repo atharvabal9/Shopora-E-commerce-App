@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkout — Arkhe</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://js.stripe.com/v3/"></script>
+<style>
+:root {
+  --cream:#f5f0e8;--sand:#e8dfd0;--stone:#c4b8a8;--bark:#8c7b6b;
+  --earth:#4a3f35;--coal:#1a1512;--white:#fdfaf6;--accent:#c8a96e;
+  --green:#22c55e;--red:#c0392b;
+  --serif:'Cormorant Garamond',Georgia,serif;--sans:'DM Sans',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);background:var(--cream);color:var(--coal);min-height:100vh}
+
+nav{background:var(--coal);padding:18px 40px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-family:var(--serif);font-size:1.4rem;font-weight:300;letter-spacing:.15em;text-transform:uppercase;color:#fff;text-decoration:none}
+.secure-badge{font-size:.68rem;color:rgba(255,255,255,.5);letter-spacing:.1em;text-transform:uppercase;display:flex;align-items:center;gap:6px}
+
+.checkout-wrap{max-width:1000px;margin:0 auto;padding:48px 24px;display:grid;grid-template-columns:1fr 380px;gap:40px;align-items:start}
+
+h2{font-family:var(--serif);font-size:1.8rem;font-weight:300;margin-bottom:24px}
+h3{font-size:.78rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--bark);margin-bottom:16px}
+
+.section{background:var(--white);border:1px solid var(--sand);padding:28px;margin-bottom:20px}
+
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.form-group{margin-bottom:14px}
+.form-label{display:block;font-size:.68rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--bark);margin-bottom:7px}
+.form-input{width:100%;padding:12px 14px;border:1px solid var(--sand);background:var(--cream);font-family:var(--sans);font-size:.84rem;color:var(--coal);outline:none;transition:border-color .2s}
+.form-input:focus{border-color:var(--bark)}
+.form-input::placeholder{color:var(--stone)}
+
+/* Stripe Elements */
+#card-element{padding:12px 14px;border:1px solid var(--sand);background:var(--cream)}
+#card-element.focused{border-color:var(--bark)}
+#card-errors{color:var(--red);font-size:.76rem;margin-top:8px;min-height:18px}
+
+.btn-pay{width:100%;background:var(--coal);color:#fff;border:none;padding:18px;font-family:var(--sans);font-size:.82rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:background .2s;display:flex;align-items:center;justify-content:center;gap:10px}
+.btn-pay:hover{background:var(--earth)}
+.btn-pay:disabled{background:var(--stone);cursor:not-allowed}
+
+/* ORDER SUMMARY */
+.order-summary{position:sticky;top:24px}
+.order-item{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--sand)}
+.oi-name{font-size:.85rem;color:var(--coal)}
+.oi-brand{font-size:.68rem;color:var(--stone);margin-top:2px}
+.oi-qty{font-size:.72rem;color:var(--stone)}
+.oi-price{font-family:var(--serif);font-size:1rem}
+
+.total-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0}
+.total-row .label{font-size:.78rem;color:var(--bark)}
+.total-row .val{font-size:.88rem;font-family:var(--serif)}
+.total-row.grand{border-top:1px solid var(--sand);margin-top:6px;padding-top:14px}
+.total-row.grand .label{font-size:.85rem;font-weight:600;color:var(--coal)}
+.total-row.grand .val{font-size:1.4rem}
+
+.trust-items{display:flex;flex-direction:column;gap:8px;margin-top:20px}
+.trust-item{display:flex;align-items:center;gap:8px;font-size:.72rem;color:var(--stone)}
+
+.coupon-row{display:flex;gap:8px;margin-bottom:12px}
+.coupon-input{flex:1;padding:10px 12px;border:1px solid var(--sand);background:var(--cream);font-family:var(--sans);font-size:.8rem;color:var(--coal);outline:none}
+.btn-coupon{background:var(--earth);color:#fff;border:none;padding:10px 18px;font-family:var(--sans);font-size:.72rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.coupon-success{color:var(--green);font-size:.74rem;padding:6px 0}
+
+.step-indicator{display:flex;gap:0;margin-bottom:32px}
+.step{flex:1;text-align:center;padding:12px;font-size:.7rem;font-weight:500;text-transform:uppercase;letter-spacing:.08em;color:var(--stone);border-bottom:2px solid var(--sand)}
+.step.active{color:var(--coal);border-bottom-color:var(--coal)}
+.step.done{color:var(--accent);border-bottom-color:var(--accent)}
+
+.success-screen{display:none;text-align:center;padding:60px 20px}
+.success-icon{font-size:4rem;margin-bottom:20px}
+.success-screen h2{font-family:var(--serif);font-size:2.2rem;margin-bottom:12px}
+.success-screen p{color:var(--bark);margin-bottom:24px}
+.btn-continue{display:inline-block;background:var(--coal);color:#fff;padding:14px 32px;text-decoration:none;font-size:.76rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase}
+
+@media(max-width:760px){.checkout-wrap{grid-template-columns:1fr}.order-summary{position:static}}
+</style>
+</head>
+<body>
+<nav>
+  <a href="/" class="logo">Arkhe</a>
+  <div class="secure-badge">🔒 Secure Checkout</div>
+</nav>
+
+<div class="checkout-wrap" id="checkoutWrap">
+  <!-- LEFT: FORM -->
+  <div>
+    <div class="step-indicator">
+      <div class="step done">1. Cart</div>
+      <div class="step active">2. Checkout</div>
+      <div class="step">3. Confirmation</div>
+    </div>
+
+    <h2>Checkout</h2>
+
+    <!-- Contact -->
+    <div class="section">
+      <h3>Contact Information</h3>
+      <div class="form-row">
+        <div><label class="form-label">First Name</label><input class="form-input" id="firstName" placeholder="Jane"></div>
+        <div><label class="form-label">Last Name</label><input class="form-input" id="lastName" placeholder="Doe"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-input" id="email" type="email" placeholder="jane@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone (optional)</label>
+        <input class="form-input" id="phone" type="tel" placeholder="+1 (555) 000-0000">
+      </div>
+    </div>
+
+    <!-- Shipping -->
+    <div class="section">
+      <h3>Shipping Address</h3>
+      <div class="form-group">
+        <label class="form-label">Address</label>
+        <input class="form-input" id="addr1" placeholder="123 Main St">
+      </div>
+      <div class="form-group">
+        <input class="form-input" id="addr2" placeholder="Apartment, suite, etc. (optional)">
+      </div>
+      <div class="form-row">
+        <div><label class="form-label">City</label><input class="form-input" id="city" placeholder="New York"></div>
+        <div><label class="form-label">State</label>
+          <select class="form-input" id="state">
+            <option value="">Select state…</option>
+            <option>AL</option><option>AK</option><option>AZ</option><option>AR</option>
+            <option>CA</option><option>CO</option><option>CT</option><option>DE</option>
+            <option>FL</option><option>GA</option><option>HI</option><option>ID</option>
+            <option>IL</option><option>IN</option><option>IA</option><option>KS</option>
+            <option>KY</option><option>LA</option><option>ME</option><option>MD</option>
+            <option>MA</option><option>MI</option><option>MN</option><option>MS</option>
+            <option>MO</option><option>MT</option><option>NE</option><option>NV</option>
+            <option>NH</option><option>NJ</option><option>NM</option><option selected>NY</option>
+            <option>NC</option><option>ND</option><option>OH</option><option>OK</option>
+            <option>OR</option><option>PA</option><option>RI</option><option>SC</option>
+            <option>SD</option><option>TN</option><option>TX</option><option>UT</option>
+            <option>VT</option><option>VA</option><option>WA</option><option>WV</option>
+            <option>WI</option><option>WY</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div><label class="form-label">ZIP Code</label><input class="form-input" id="zip" placeholder="10001"></div>
+        <div><label class="form-label">Country</label>
+          <select class="form-input" id="country"><option>United States</option><option>Canada</option><option>United Kingdom</option></select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Payment -->
+    <div class="section">
+      <h3>Payment Details</h3>
+      <p style="font-size:.76rem;color:var(--stone);margin-bottom:16px">
+        Powered by <strong>Stripe</strong>. Your payment info is never stored on our servers.
+      </p>
+
+      <div class="form-group">
+        <label class="form-label">Card Details</label>
+        <div id="card-element"></div>
+        <div id="card-errors"></div>
+      </div>
+
+      <!-- Test card hint -->
+      <div style="background:var(--cream);border:1px solid var(--sand);padding:12px;margin-bottom:16px;font-size:.72rem;color:var(--bark)">
+        <strong>Test mode:</strong> Use card <strong>4242 4242 4242 4242</strong>, any future expiry, any CVC
+      </div>
+
+      <button class="btn-pay" id="payBtn" onclick="submitPayment()">
+        <span id="payBtnText">🔒 Pay $<span id="payAmount">0.00</span></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- RIGHT: ORDER SUMMARY -->
+  <div class="order-summary">
+    <div class="section">
+      <h3>Order Summary</h3>
+      <div id="orderItems">
+        <p style="color:var(--stone);font-size:.8rem">Cart is empty</p>
+      </div>
+
+      <div style="margin-top:16px">
+        <div class="coupon-row">
+          <input class="coupon-input" id="couponInput" placeholder="Coupon code">
+          <button class="btn-coupon" onclick="applyCoupon()">Apply</button>
+        </div>
+        <div id="couponMsg"></div>
+      </div>
+
+      <div style="margin-top:16px">
+        <div class="total-row"><span class="label">Subtotal</span><span class="val" id="t-sub">$0.00</span></div>
+        <div class="total-row"><span class="label">Shipping</span><span class="val" id="t-ship">$0.00</span></div>
+        <div class="total-row"><span class="label">Tax (8%)</span><span class="val" id="t-tax">$0.00</span></div>
+        <div class="total-row" id="t-discount-row" style="display:none"><span class="label" style="color:var(--red)">Discount</span><span class="val" style="color:var(--red)" id="t-discount">-$0.00</span></div>
+        <div class="total-row grand"><span class="label">Total</span><span class="val" id="t-total">$0.00</span></div>
+      </div>
+    </div>
+
+    <div class="trust-items">
+      <div class="trust-item">🔒 256-bit SSL encryption</div>
+      <div class="trust-item">↩ 30-day free returns</div>
+      <div class="trust-item">🚚 Free shipping on orders over $150</div>
+    </div>
+  </div>
+</div>
+
+<!-- SUCCESS SCREEN -->
+<div class="success-screen" id="successScreen">
+  <div class="success-icon">✅</div>
+  <h2>Order Confirmed!</h2>
+  <p>Thank you for your order. A confirmation email has been sent to you.</p>
+  <p style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;margin-bottom:28px" id="successOrderNum"></p>
+  <a href="/" class="btn-continue">Continue Shopping →</a>
+</div>
+
+<script>
+// Load cart from localStorage passed via query param or sessionStorage
+const cart = JSON.parse(sessionStorage.getItem('arkheCart') || '[]');
+const token = localStorage.getItem('token') || '';
+const API = '/api';
+
+let stripe, cardElement;
+let discount = 0;
+
+// ── Init Stripe ───────────────────────────────────────────────────────────────
+async function initStripe() {
+  try {
+    const res = await fetch(`${API}/payments/config`);
+    const { publishableKey } = await res.json();
+    if (!publishableKey || publishableKey.startsWith('pk_test_YOUR')) {
+      showStripeMessage();
+      return;
+    }
+    stripe = Stripe(publishableKey);
+    const elements = stripe.elements({ appearance: { theme: 'flat', variables: { colorBackground: '#f5f0e8', colorText: '#1a1512', fontFamily: 'DM Sans, sans-serif' } } });
+    cardElement = elements.create('card');
+    cardElement.mount('#card-element');
+    cardElement.on('change', e => {
+      document.getElementById('card-errors').textContent = e.error ? e.error.message : '';
+    });
+  } catch {
+    showStripeMessage();
+  }
+}
+
+function showStripeMessage() {
+  document.getElementById('card-element').innerHTML =
+    '<p style="font-size:.76rem;color:#8c7b6b;padding:8px 0">Add your Stripe keys to <code>appsettings.json</code> to enable live payments.</p>';
+}
+
+// ── Render Cart ───────────────────────────────────────────────────────────────
+function renderCart() {
+  const container = document.getElementById('orderItems');
+  if (!cart.length) return;
+
+  let sub = 0;
+  container.innerHTML = cart.map(item => {
+    const line = item.price * item.qty;
+    sub += line;
+    return `
+      <div class="order-item">
+        <div>
+          <div class="oi-name">${item.name}</div>
+          <div class="oi-brand">${item.brand}</div>
+          <div class="oi-qty">Qty: ${item.qty}</div>
+        </div>
+        <div class="oi-price">$${line.toFixed(2)}</div>
+      </div>
+    `;
+  }).join('');
+
+  updateTotals(sub);
+}
+
+function updateTotals(sub) {
+  const tax = sub * 0.08;
+  const ship = sub >= 150 ? 0 : 9.99;
+  const total = sub + tax + ship - discount;
+
+  document.getElementById('t-sub').textContent = '$' + sub.toFixed(2);
+  document.getElementById('t-ship').textContent = ship === 0 ? 'Free' : '$' + ship.toFixed(2);
+  document.getElementById('t-tax').textContent = '$' + tax.toFixed(2);
+  document.getElementById('t-total').textContent = '$' + total.toFixed(2);
+  document.getElementById('payAmount').textContent = total.toFixed(2);
+
+  if (discount > 0) {
+    document.getElementById('t-discount-row').style.display = 'flex';
+    document.getElementById('t-discount').textContent = '-$' + discount.toFixed(2);
+  }
+}
+
+// ── Coupon ────────────────────────────────────────────────────────────────────
+async function applyCoupon() {
+  const code = document.getElementById('couponInput').value.trim();
+  if (!code) return;
+
+  const sub = cart.reduce((s, i) => s + i.price * i.qty, 0);
+  try {
+    const res = await fetch(`${API}/coupons/validate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, orderTotal: sub })
+    });
+    const result = await res.json();
+    const msg = document.getElementById('couponMsg');
+    if (result.isValid) {
+      discount = result.discount;
+      msg.innerHTML = `<div class="coupon-success">✓ ${result.message}</div>`;
+      updateTotals(sub);
+    } else {
+      msg.innerHTML = `<div style="color:var(--red);font-size:.74rem;padding:6px 0">✕ ${result.message}</div>`;
+    }
+  } catch {
+    document.getElementById('couponMsg').innerHTML = '<div style="color:var(--red);font-size:.74rem">Could not validate coupon</div>';
+  }
+}
+
+// ── Payment ───────────────────────────────────────────────────────────────────
+async function submitPayment() {
+  const btn = document.getElementById('payBtn');
+  const txtEl = document.getElementById('payBtnText');
+  btn.disabled = true;
+  txtEl.innerHTML = '<span style="width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:white;border-radius:50%;animation:spin .7s linear infinite;display:inline-block"></span> Processing…';
+
+  const errEl = document.getElementById('card-errors');
+  errEl.textContent = '';
+
+  // Validate form
+  const firstName = document.getElementById('firstName').value;
+  const lastName = document.getElementById('lastName').value;
+  const email = document.getElementById('email').value;
+  const addr1 = document.getElementById('addr1').value;
+  const city = document.getElementById('city').value;
+  const state = document.getElementById('state').value;
+  const zip = document.getElementById('zip').value;
+
+  if (!firstName || !lastName || !email || !addr1 || !city || !state || !zip) {
+    errEl.textContent = 'Please fill in all required fields.';
+    btn.disabled = false;
+    txtEl.innerHTML = '🔒 Pay $<span id="payAmount">' + document.getElementById('payAmount').textContent + '</span>';
+    return;
+  }
+
+  if (!stripe || !cardElement) {
+    // Demo mode — simulate success
+    simulateSuccess();
+    return;
+  }
+
+  try {
+    // 1. Create order on backend
+    const orderRes = await fetch(`${API}/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify({ addressId: 1, couponCode: document.getElementById('couponInput').value || null })
+    });
+
+    if (!orderRes.ok) throw new Error('Could not create order.');
+    const order = await orderRes.json();
+
+    // 2. Create PaymentIntent
+    const intentRes = await fetch(`${API}/payments/create-intent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify({ orderId: order.id })
+    });
+    const { clientSecret } = await intentRes.json();
+
+    // 3. Confirm card payment
+    const { error, paymentIntent } = await stripe.confirmCardPayment(clientSecret, {
+      payment_method: {
+        card: cardElement,
+        billing_details: {
+          name: `${firstName} ${lastName}`,
+          email: email,
+          address: { line1: addr1, city, state, postal_code: zip, country: 'US' }
+        }
+      }
+    });
+
+    if (error) {
+      errEl.textContent = error.message;
+      btn.disabled = false;
+      txtEl.innerHTML = '🔒 Pay $' + document.getElementById('payAmount').textContent;
+      return;
+    }
+
+    if (paymentIntent.status === 'succeeded') {
+      simulateSuccess(order.orderNumber);
+    }
+  } catch (e) {
+    simulateSuccess(); // Fallback demo
+  }
+}
+
+function simulateSuccess(orderNumber) {
+  const num = orderNumber || 'ARK-' + new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + Math.floor(Math.random()*90000+10000);
+  document.getElementById('checkoutWrap').style.display = 'none';
+  document.getElementById('successScreen').style.display = 'block';
+  document.getElementById('successOrderNum').textContent = 'Order #' + num;
+  sessionStorage.removeItem('arkheCart');
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+renderCart();
+initStripe();
+
+// If no cart items, use demo data
+if (!cart.length) {
+  const demoCart = [
+    { name: 'Oversized Linen Blazer', brand: 'Arkhe Studio', price: 295, qty: 1 },
+    { name: 'Merino Crew Knit', brand: 'Arkhe Essentials', price: 145, qty: 1 }
+  ];
+  sessionStorage.setItem('arkheCart', JSON.stringify(demoCart));
+  location.reload();
+}
+</script>
+<style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+</body>
+</html>

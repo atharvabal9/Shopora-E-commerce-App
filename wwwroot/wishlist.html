@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wishlist & Compare — Arkhe</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cream:#f5f0e8;--sand:#e8dfd0;--stone:#c4b8a8;--bark:#8c7b6b;
+  --earth:#4a3f35;--coal:#1a1512;--white:#fdfaf6;--accent:#c8a96e;
+  --red:#c0392b;--green:#22c55e;
+  --serif:'Cormorant Garamond',Georgia,serif;--sans:'DM Sans',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);background:var(--cream);color:var(--coal);min-height:100vh}
+
+nav{position:sticky;top:0;z-index:100;background:rgba(253,250,246,.95);backdrop-filter:blur(12px);border-bottom:1px solid var(--sand);height:68px;display:flex;align-items:center;padding:0 40px;gap:24px}
+.logo{font-family:var(--serif);font-size:1.4rem;font-weight:300;letter-spacing:.15em;text-transform:uppercase;text-decoration:none;color:var(--coal)}
+.nav-right{margin-left:auto;display:flex;gap:8px}
+.nav-btn{padding:9px 18px;border:1px solid var(--sand);background:transparent;font-family:var(--sans);font-size:.72rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:var(--bark);transition:all .15s;text-decoration:none}
+.nav-btn:hover{border-color:var(--coal);color:var(--coal)}
+.nav-btn.active{background:var(--coal);color:#fff;border-color:var(--coal)}
+
+.page{max-width:1200px;margin:0 auto;padding:48px 24px}
+
+/* TAB SWITCHER */
+.tab-row{display:flex;gap:0;border:1px solid var(--sand);background:var(--white);width:fit-content;margin-bottom:40px}
+.tab-btn{padding:12px 32px;border:none;background:transparent;font-family:var(--sans);font-size:.76rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;color:var(--bark);transition:all .2s;display:flex;align-items:center;gap:8px;border-right:1px solid var(--sand)}
+.tab-btn:last-child{border-right:none}
+.tab-btn.active{background:var(--coal);color:#fff}
+.tab-btn .ct{background:var(--accent);color:#fff;font-size:.58rem;padding:2px 6px;border-radius:10px;min-width:18px;text-align:center}
+.tab-btn.active .ct{background:rgba(255,255,255,.3)}
+
+.panel{display:none}.panel.active{display:block}
+
+h2{font-family:var(--serif);font-size:2rem;font-weight:300;margin-bottom:6px}
+.panel-sub{font-size:.8rem;color:var(--bark);margin-bottom:32px}
+
+/* ── WISHLIST ── */
+.wish-toolbar{display:flex;align-items:center;gap:12px;margin-bottom:24px;flex-wrap:wrap}
+.sort-sel{padding:9px 14px;border:1px solid var(--sand);background:var(--white);font-family:var(--sans);font-size:.78rem;color:var(--coal);outline:none;cursor:pointer}
+
+.wish-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+
+.wish-card{background:var(--white);border:1px solid var(--sand);position:relative;overflow:hidden;transition:border-color .2s, box-shadow .2s}
+.wish-card:hover{border-color:var(--stone);box-shadow:0 4px 20px rgba(0,0,0,.06)}
+
+.wish-img{aspect-ratio:3/4;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:5rem;position:relative;overflow:hidden;cursor:pointer}
+.wish-img .overlay{position:absolute;inset:0;background:rgba(26,21,18,.04);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .25s}
+.wish-card:hover .overlay{opacity:1}
+.quick-view{background:var(--white);border:none;padding:10px 22px;font-family:var(--sans);font-size:.7rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transform:translateY(8px);transition:transform .25s}
+.wish-card:hover .quick-view{transform:translateY(0)}
+
+.wish-body{padding:16px}
+.wb-brand{font-size:.62rem;color:var(--stone);text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.wb-name{font-size:.88rem;font-weight:500;line-height:1.3;margin-bottom:8px;cursor:pointer}
+.wb-name:hover{color:var(--accent)}
+.stars{color:var(--accent);font-size:.64rem;margin-bottom:8px;letter-spacing:.04em}
+.wb-price{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.price-now{font-family:var(--serif);font-size:1.1rem}
+.price-was{font-size:.8rem;color:var(--stone);text-decoration:line-through}
+.price-save{font-size:.68rem;color:var(--red);font-weight:500}
+.stock-tag{font-size:.68rem;margin-bottom:12px}
+.stock-ok{color:var(--green)}.stock-low{color:#d97706}.stock-out{color:var(--red)}
+
+.wb-actions{display:grid;grid-template-columns:1fr auto auto;gap:6px}
+.btn-atb{background:var(--coal);color:#fff;border:none;padding:10px;font-family:var(--sans);font-size:.7rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:background .2s}
+.btn-atb:hover{background:var(--earth)}
+.btn-atb:disabled{background:var(--stone);cursor:not-allowed}
+.btn-icon{width:38px;height:38px;border:1px solid var(--sand);background:var(--white);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.9rem;transition:all .15s}
+.btn-icon:hover{border-color:var(--coal)}
+.btn-icon.compare-active{border-color:var(--accent);background:rgba(200,169,110,.1);color:var(--accent)}
+.btn-icon.remove-wish:hover{border-color:var(--red);color:var(--red)}
+
+.wish-badge-new{position:absolute;top:12px;left:12px;background:var(--accent);color:#fff;font-size:.56rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;z-index:1}
+.wish-badge-sale{position:absolute;top:12px;left:12px;background:var(--red);color:#fff;font-size:.56rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;z-index:1}
+
+.wish-date{font-size:.62rem;color:var(--stone);margin-top:10px;padding-top:10px;border-top:1px solid var(--sand)}
+
+.empty-state{text-align:center;padding:80px 20px}
+.empty-icon{font-size:3.5rem;margin-bottom:20px;opacity:.4}
+.empty-state h3{font-family:var(--serif);font-size:1.8rem;font-weight:300;margin-bottom:8px}
+.empty-state p{font-size:.84rem;color:var(--bark);margin-bottom:24px}
+.btn-shop{display:inline-block;background:var(--coal);color:#fff;padding:13px 32px;text-decoration:none;font-size:.76rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase}
+
+/* COMPARE FLOAT BAR */
+.compare-bar{position:fixed;bottom:0;left:0;right:0;background:var(--coal);color:#fff;padding:14px 40px;display:flex;align-items:center;gap:20px;z-index:200;transform:translateY(100%);transition:transform .3s ease}
+.compare-bar.visible{transform:translateY(0)}
+.cb-items{display:flex;gap:12px;flex:1;overflow-x:auto}
+.cb-item{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);padding:8px 12px;border-radius:4px;white-space:nowrap}
+.cb-item-name{font-size:.76rem;font-weight:500}
+.cb-item-remove{background:none;border:none;color:rgba(255,255,255,.5);cursor:pointer;font-size:.8rem;line-height:1;padding:0 2px;transition:color .15s}
+.cb-item-remove:hover{color:#fff}
+.cb-add{width:120px;height:48px;border:1px dashed rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:.68rem;color:rgba(255,255,255,.3);letter-spacing:.05em;flex-shrink:0}
+.cb-btns{display:flex;gap:10px;flex-shrink:0}
+.cb-btn{padding:10px 22px;font-family:var(--sans);font-size:.72rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;border:none;transition:all .2s}
+.cb-btn-compare{background:var(--accent);color:#fff}.cb-btn-compare:hover{background:#a8894e}
+.cb-btn-clear{background:transparent;border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.7)}.cb-btn-clear:hover{border-color:#fff;color:#fff}
+.cb-count{font-size:.7rem;color:rgba(255,255,255,.5);flex-shrink:0}
+
+/* ── COMPARISON TABLE ── */
+.compare-toolbar{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+
+.compare-table-wrap{overflow-x:auto}
+.compare-table{width:100%;border-collapse:collapse;min-width:600px}
+
+/* Product header row */
+.ct-product-col{width:220px;vertical-align:top;padding:0 12px 20px 0}
+.ct-product-col:first-child{padding-left:0}
+
+.cp-card{background:var(--white);border:1px solid var(--sand);padding:0;overflow:hidden;position:relative}
+.cp-img{aspect-ratio:4/5;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:4.5rem}
+.cp-body{padding:14px}
+.cp-brand{font-size:.62rem;color:var(--stone);text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px}
+.cp-name{font-size:.88rem;font-weight:500;line-height:1.3;margin-bottom:8px}
+.cp-price{font-family:var(--serif);font-size:1.1rem;margin-bottom:10px}
+.cp-price-sale{font-size:.78rem;color:var(--stone);text-decoration:line-through;margin-left:6px}
+.cp-atb{width:100%;background:var(--coal);color:#fff;border:none;padding:10px;font-family:var(--sans);font-size:.7rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:background .2s;margin-bottom:8px}
+.cp-atb:hover{background:var(--earth)}
+.cp-remove{width:100%;background:transparent;border:1px solid var(--sand);color:var(--bark);padding:8px;font-family:var(--sans);font-size:.68rem;cursor:pointer;transition:all .15s}
+.cp-remove:hover{border-color:var(--red);color:var(--red)}
+
+/* Spec rows */
+.spec-section-row td{background:var(--sand);padding:8px 12px;font-size:.66rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--earth)}
+.spec-row td{padding:14px 12px;border-bottom:1px solid var(--sand);font-size:.82rem;vertical-align:top}
+.spec-row td:first-child{color:var(--bark);font-size:.72rem;font-weight:500;letter-spacing:.04em;min-width:140px;background:var(--cream);position:sticky;left:0}
+.spec-row:hover td{background:rgba(245,240,232,.5)}
+.spec-row:hover td:first-child{background:var(--cream)}
+.spec-yes{color:var(--green);font-weight:500}
+.spec-no{color:var(--stone)}
+.spec-stars{color:var(--accent)}
+.spec-highlight{color:var(--accent);font-weight:500}
+
+.compare-empty{text-align:center;padding:60px 20px;color:var(--bark);border:2px dashed var(--sand)}
+.compare-empty p{font-size:.84rem;margin-bottom:6px}
+.compare-empty small{font-size:.72rem;color:var(--stone)}
+
+/* TOAST */
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--coal);color:#fff;padding:12px 24px;font-size:.78rem;z-index:500;opacity:0;transition:all .3s;white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+
+@media(max-width:900px){
+  .wish-grid{grid-template-columns:repeat(2,1fr)}
+  nav{padding:0 20px}.page{padding:32px 16px}
+}
+@media(max-width:600px){
+  .wish-grid{grid-template-columns:1fr}
+  .tab-btn{padding:10px 16px;font-size:.68rem}
+}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- COMPARE FLOAT BAR -->
+<div class="compare-bar" id="compareBar">
+  <div class="cb-count" id="cbCount">0 / 4</div>
+  <div class="cb-items" id="cbItems"></div>
+  <div class="cb-btns">
+    <button class="cb-btn cb-btn-clear" onclick="clearCompare()">Clear</button>
+    <button class="cb-btn cb-btn-compare" onclick="showComparePanel()">Compare Now →</button>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <a href="/" class="logo">Arkhe</a>
+  <div class="nav-right">
+    <a href="/" class="nav-btn">← Shop</a>
+    <a href="/profile.html" class="nav-btn">My Account</a>
+  </div>
+</nav>
+
+<div class="page">
+
+  <!-- TAB ROW -->
+  <div class="tab-row">
+    <button class="tab-btn active" id="tab-wish" onclick="switchTab('wish')">
+      ♡ Wishlist <span class="ct" id="wishCount">0</span>
+    </button>
+    <button class="tab-btn" id="tab-compare" onclick="switchTab('compare')">
+      ⇌ Compare <span class="ct" id="compareCount">0</span>
+    </button>
+  </div>
+
+  <!-- ════════════════════ WISHLIST PANEL ════════════════════ -->
+  <div class="panel active" id="panel-wish">
+    <div class="wish-toolbar">
+      <h2 style="margin:0">Wishlist</h2>
+      <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+        <label style="font-size:.72rem;color:var(--bark)">Sort by</label>
+        <select class="sort-sel" onchange="sortWishlist(this.value)">
+          <option value="newest">Newest First</option>
+          <option value="price_asc">Price: Low–High</option>
+          <option value="price_desc">Price: High–Low</option>
+          <option value="name">Name A–Z</option>
+        </select>
+        <button class="nav-btn" onclick="moveAllToCart()" style="background:var(--coal);color:#fff;border-color:var(--coal)">Add All to Bag</button>
+      </div>
+    </div>
+    <div id="wishGrid"></div>
+  </div>
+
+  <!-- ════════════════════ COMPARE PANEL ════════════════════ -->
+  <div class="panel" id="panel-compare">
+    <div class="compare-toolbar">
+      <h2 style="margin:0">Product Comparison</h2>
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <button class="nav-btn" onclick="clearCompare()">Clear All</button>
+        <button class="nav-btn" style="background:var(--coal);color:#fff;border-color:var(--coal)" onclick="switchTab('wish')">← Back to Wishlist</button>
+      </div>
+    </div>
+    <div class="compare-table-wrap">
+      <div id="compareTableContainer"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const API = '/api';
+const token = localStorage.getItem('token');
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let wishItems = [];
+let compareItems = [];
+let sortMode = 'newest';
+
+const EMOJIS = ['🧥','👟','👜','🧶','👔','🥾','🧣','👖','🕶','💼','🎒','🧤'];
+
+// ── API ───────────────────────────────────────────────────────────────────────
+async function apiFetch(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json', ...opts.headers };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const res = await fetch(API + path, { ...opts, headers });
+  if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.error || 'Failed'); }
+  return res.status === 204 ? null : res.json();
+}
+
+// ── Tab Switching ─────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + tab).classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+  if (tab === 'compare') renderCompareTable();
+}
+
+function showComparePanel() { switchTab('compare'); }
+
+// ── Load Data ─────────────────────────────────────────────────────────────────
+async function init() {
+  await Promise.all([loadWishlist(), loadCompare()]);
+}
+
+async function loadWishlist() {
+  try {
+    wishItems = await apiFetch('/wishlist');
+  } catch {
+    // Demo wishlist
+    wishItems = [
+      { id:1, productId:1, name:'Oversized Linen Blazer', brand:'Arkhe Studio', price:295, compareAtPrice:null, inStock:true, stock:12, averageRating:4.9, reviewCount:24, addedAt:new Date().toISOString(), isFeatured:true },
+      { id:2, productId:7, name:'Suede Chelsea Boots', brand:'Arkhe Footwear', price:345, compareAtPrice:420, inStock:true, stock:6, averageRating:4.8, reviewCount:17, addedAt:new Date(Date.now()-86400000).toISOString() },
+      { id:3, productId:8, name:'Leather Tote', brand:'Arkhe Goods', price:285, compareAtPrice:null, inStock:true, stock:15, averageRating:4.9, reviewCount:31, addedAt:new Date(Date.now()-172800000).toISOString() },
+      { id:4, productId:9, name:'Cashmere Scarf', brand:'Arkhe Essentials', price:115, compareAtPrice:null, inStock:false, stock:0, averageRating:5.0, reviewCount:9, addedAt:new Date(Date.now()-259200000).toISOString() },
+      { id:5, productId:2, name:'Wool Overcoat', brand:'Arkhe Studio', price:485, compareAtPrice:null, inStock:true, stock:3, averageRating:4.7, reviewCount:12, addedAt:new Date(Date.now()-345600000).toISOString() },
+    ];
+  }
+  renderWishlist();
+  document.getElementById('wishCount').textContent = wishItems.length;
+}
+
+async function loadCompare() {
+  try {
+    const data = await apiFetch('/compare');
+    compareItems = data?.products || [];
+  } catch {
+    compareItems = [];
+  }
+  updateCompareBar();
+  document.getElementById('compareCount').textContent = compareItems.length;
+}
+
+// ── Wishlist Render ───────────────────────────────────────────────────────────
+function sortWishlist(mode) {
+  sortMode = mode;
+  renderWishlist();
+}
+
+function getSorted() {
+  const items = [...wishItems];
+  switch (sortMode) {
+    case 'price_asc': return items.sort((a,b) => a.price - b.price);
+    case 'price_desc': return items.sort((a,b) => b.price - a.price);
+    case 'name': return items.sort((a,b) => a.name.localeCompare(b.name));
+    default: return items.sort((a,b) => new Date(b.addedAt) - new Date(a.addedAt));
+  }
+}
+
+function renderWishlist() {
+  const grid = document.getElementById('wishGrid');
+  const items = getSorted();
+
+  if (!items.length) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">♡</div>
+        <h3>Your wishlist is empty</h3>
+        <p>Save items you love and come back to them any time.</p>
+        <a href="/" class="btn-shop">Explore the Shop</a>
+      </div>`;
+    return;
+  }
+
+  grid.innerHTML = `<div class="wish-grid">${items.map((w,i) => {
+    const emoji = EMOJIS[w.productId % EMOJIS.length];
+    const savings = w.compareAtPrice ? w.compareAtPrice - w.price : 0;
+    const inCompare = compareItems.some(c => c.id === w.productId);
+    const stockLabel = w.stock === 0
+      ? '<span class="stock-out">✕ Out of stock</span>'
+      : w.stock < 5
+        ? `<span class="stock-low">⚠ Only ${w.stock} left</span>`
+        : '<span class="stock-ok">✓ In stock</span>';
+    const stars = '★'.repeat(Math.round(w.averageRating || 0)) + '☆'.repeat(5 - Math.round(w.averageRating || 0));
+    const added = new Date(w.addedAt).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+
+    return `
+      <div class="wish-card" id="wc-${w.productId}">
+        ${w.compareAtPrice ? '<div class="wish-badge-sale">Sale</div>' : w.isFeatured ? '<div class="wish-badge-new">New</div>' : ''}
+        <div class="wish-img" onclick="window.location='/?product=${w.slug}'">
+          <span>${emoji}</span>
+          <div class="overlay">
+            <button class="quick-view" onclick="event.stopPropagation()">Quick View</button>
+          </div>
+        </div>
+        <div class="wish-body">
+          <div class="wb-brand">${w.brand || 'Arkhe'}</div>
+          <div class="wb-name" onclick="window.location='/?product=${w.slug}'">${w.name}</div>
+          ${w.averageRating ? `<div class="stars">${stars} <span style="color:var(--stone);font-family:var(--sans);font-size:.68rem">${w.averageRating.toFixed(1)} (${w.reviewCount})</span></div>` : ''}
+          <div class="wb-price">
+            <span class="price-now">$${w.price.toFixed(2)}</span>
+            ${w.compareAtPrice ? `<span class="price-was">$${w.compareAtPrice.toFixed(2)}</span><span class="price-save">Save $${savings.toFixed(0)}</span>` : ''}
+          </div>
+          <div class="stock-tag">${stockLabel}</div>
+          <div class="wb-actions">
+            <button class="btn-atb" ${!w.inStock ? 'disabled' : ''} onclick="addToCart(${w.productId},'${w.name}')">
+              ${w.inStock ? 'Add to Bag' : 'Out of Stock'}
+            </button>
+            <button class="btn-icon ${inCompare ? 'compare-active' : ''}" id="cb-${w.productId}" title="${inCompare ? 'Remove from compare' : 'Add to compare'}" onclick="toggleCompare(${w.productId},'${w.name.replace(/'/g,'\\'')}',${w.price},'${emoji}','${w.brand||'Arkhe'}')">
+              ⇌
+            </button>
+            <button class="btn-icon remove-wish" title="Remove from wishlist" onclick="removeFromWishlist(${w.productId})">✕</button>
+          </div>
+          <div class="wish-date">Added ${added}</div>
+        </div>
+      </div>`;
+  }).join('')}</div>`;
+}
+
+// ── Wishlist Actions ──────────────────────────────────────────────────────────
+async function removeFromWishlist(productId) {
+  try { await apiFetch(`/wishlist/${productId}`, { method:'DELETE' }); } catch {}
+  wishItems = wishItems.filter(w => w.productId !== productId);
+  compareItems = compareItems.filter(c => c.id !== productId);
+  document.getElementById('wishCount').textContent = wishItems.length;
+  updateCompareBar();
+  renderWishlist();
+  toast('Removed from wishlist');
+}
+
+async function addToCart(productId, name) {
+  try { await apiFetch('/cart/items', { method:'POST', body: JSON.stringify({ productId, quantity: 1 }) }); }
+  catch {}
+  toast(`✓ ${name} added to bag`);
+}
+
+async function moveAllToCart() {
+  const inStock = wishItems.filter(w => w.inStock);
+  for (const w of inStock) {
+    try { await apiFetch('/cart/items', { method:'POST', body: JSON.stringify({ productId: w.productId, quantity: 1 }) }); }
+    catch {}
+  }
+  toast(`✓ ${inStock.length} item${inStock.length !== 1 ? 's' : ''} added to bag`);
+}
+
+// ── Compare Actions ───────────────────────────────────────────────────────────
+async function toggleCompare(productId, name, price, emoji, brand) {
+  const existing = compareItems.findIndex(c => c.id === productId);
+
+  if (existing >= 0) {
+    // Remove
+    try { await apiFetch(`/compare/${productId}`, { method:'DELETE' }); } catch {}
+    compareItems.splice(existing, 1);
+    toast('Removed from comparison');
+  } else {
+    // Add
+    if (compareItems.length >= 4) { toast('Max 4 products can be compared'); return; }
+    try {
+      const result = await apiFetch(`/compare/${productId}`, { method:'POST' });
+      if (result?.products?.length) { compareItems = result.products; }
+      else { compareItems.push({ id: productId, name, price, emoji, brand }); }
+    } catch (e) {
+      if (e.message.includes('category')) { toast('⚠ Compare products within the same category'); return; }
+      compareItems.push({ id: productId, name, price, emoji, brand });
+    }
+    toast(`Added to comparison`);
+  }
+
+  updateCompareBar();
+  document.getElementById('compareCount').textContent = compareItems.length;
+
+  // Update button state on wishlist card
+  const btn = document.getElementById('cb-' + productId);
+  if (btn) btn.classList.toggle('compare-active', existing < 0);
+}
+
+async function removeFromCompare(productId) {
+  try { await apiFetch(`/compare/${productId}`, { method:'DELETE' }); } catch {}
+  compareItems = compareItems.filter(c => c.id !== productId);
+  updateCompareBar();
+  document.getElementById('compareCount').textContent = compareItems.length;
+
+  const btn = document.getElementById('cb-' + productId);
+  if (btn) btn.classList.remove('compare-active');
+
+  if (document.getElementById('panel-compare').classList.contains('active')) renderCompareTable();
+}
+
+async function clearCompare() {
+  try { await apiFetch('/compare', { method:'DELETE' }); } catch {}
+  compareItems = [];
+  updateCompareBar();
+  document.getElementById('compareCount').textContent = '0';
+  document.querySelectorAll('.btn-icon.compare-active').forEach(b => b.classList.remove('compare-active'));
+  if (document.getElementById('panel-compare').classList.contains('active')) renderCompareTable();
+}
+
+function updateCompareBar() {
+  const bar = document.getElementById('compareBar');
+  const count = compareItems.length;
+  document.getElementById('cbCount').textContent = `${count} / 4`;
+
+  if (count === 0) { bar.classList.remove('visible'); return; }
+  bar.classList.add('visible');
+
+  const slots = [];
+  for (let i = 0; i < 4; i++) {
+    if (compareItems[i]) {
+      slots.push(`
+        <div class="cb-item">
+          <span>${compareItems[i].emoji || EMOJIS[i]}</span>
+          <span class="cb-item-name">${compareItems[i].name?.substring(0,18) || 'Product'}</span>
+          <button class="cb-item-remove" onclick="removeFromCompare(${compareItems[i].id})">✕</button>
+        </div>`);
+    } else {
+      slots.push('<div class="cb-add">+ Add product</div>');
+    }
+  }
+  document.getElementById('cbItems').innerHTML = slots.join('');
+}
+
+// ── Compare Table ─────────────────────────────────────────────────────────────
+function renderCompareTable() {
+  const container = document.getElementById('compareTableContainer');
+
+  if (!compareItems.length) {
+    container.innerHTML = `
+      <div class="compare-empty">
+        <p>No products selected for comparison.</p>
+        <small>Go to Wishlist and click ⇌ on products to compare them.</small>
+      </div>`;
+    return;
+  }
+
+  // Fetch full product details for comparison
+  Promise.all(compareItems.map(c =>
+    apiFetch(`/products/${c.id || c.productId || c.slug || ''}`)
+      .catch(() => ({
+        id: c.id, name: c.name || 'Product', brand: c.brand || 'Arkhe',
+        price: c.price || 0, compareAtPrice: c.compareAtPrice || null,
+        description: c.description || 'Premium quality product from Arkhe.', stock: c.stock || 10,
+        inStock: c.inStock !== false, sku: c.sku || '—', tags: c.tags || '',
+        categoryName: c.categoryName || '—', averageRating: c.averageRating || 0,
+        reviewCount: c.reviewCount || 0, isFeatured: c.isFeatured || false,
+        slug: c.slug || '#', emoji: c.emoji || EMOJIS[0]
+      }))
+  )).then(products => {
+    const emojis = products.map((p,i) => compareItems[i]?.emoji || EMOJIS[i]);
+
+    const productCols = products.map((p,i) => `
+      <td class="ct-product-col">
+        <div class="cp-card">
+          <div class="cp-img">${emojis[i]}</div>
+          <div class="cp-body">
+            <div class="cp-brand">${p.brand || 'Arkhe'}</div>
+            <div class="cp-name">${p.name}</div>
+            <div class="cp-price">
+              $${(p.price||0).toFixed(2)}
+              ${p.compareAtPrice ? `<span class="cp-price-sale">$${p.compareAtPrice.toFixed(2)}</span>` : ''}
+            </div>
+            <button class="cp-atb" onclick="addToCart(${p.id},'${p.name.replace(/'/g,'\\'')}')">Add to Bag</button>
+            <button class="cp-remove" onclick="removeFromCompare(${p.id})">Remove</button>
+          </div>
+        </div>
+      </td>`).join('');
+
+    const specRow = (label, vals, transform = v => v) => `
+      <tr class="spec-row">
+        <td>${label}</td>
+        ${vals.map(v => `<td>${transform(v)}</td>`).join('')}
+      </tr>`;
+
+    const yesNo = v => v
+      ? '<span class="spec-yes">✓ Yes</span>'
+      : '<span class="spec-no">— No</span>';
+
+    const stars = v => v
+      ? `<span class="spec-stars">${'★'.repeat(Math.round(v))}${'☆'.repeat(5-Math.round(v))}</span> ${v.toFixed(1)}`
+      : '<span class="spec-no">No reviews</span>';
+
+    const stockVal = p =>
+      p.stock === 0 ? '<span style="color:var(--red)">Out of stock</span>'
+      : p.stock < 5 ? `<span style="color:#d97706">Only ${p.stock} left</span>`
+      : `<span class="spec-yes">${p.stock} in stock</span>`;
+
+    container.innerHTML = `
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <td style="background:var(--cream);padding:12px;font-size:.66rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--bark);position:sticky;left:0">
+              Comparing ${products.length} products
+            </td>
+            ${productCols}
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="spec-section-row"><td colspan="${products.length + 1}">Pricing</td></tr>
+          ${specRow('Price', products, p => `<span class="spec-highlight">$${(p.price||0).toFixed(2)}</span>`)}
+          ${specRow('Was', products, p => p.compareAtPrice ? `<span style="color:var(--stone);text-decoration:line-through">$${p.compareAtPrice.toFixed(2)}</span>` : '<span class="spec-no">—</span>')}
+          ${specRow('You Save', products, p => p.compareAtPrice && p.compareAtPrice > p.price ? `<span style="color:var(--red);font-weight:500">$${(p.compareAtPrice - p.price).toFixed(2)}</span>` : '<span class="spec-no">—</span>')}
+
+          <tr class="spec-section-row"><td colspan="${products.length + 1}">Availability</td></tr>
+          ${specRow('Stock', products, stockVal)}
+          ${specRow('SKU', products, p => `<span style="font-family:monospace;font-size:.78rem;color:var(--bark)">${p.sku || '—'}</span>`)}
+
+          <tr class="spec-section-row"><td colspan="${products.length + 1}">Details</td></tr>
+          ${specRow('Category', products, p => p.categoryName || p.category?.name || '—')}
+          ${specRow('Brand', products, p => p.brand || '—')}
+          ${specRow('Tags', products, p => p.tags ? p.tags.split(',').map(t => `<span style="background:var(--cream);padding:2px 8px;font-size:.66rem;margin:2px;display:inline-block">${t.trim()}</span>`).join('') : '<span class="spec-no">—</span>')}
+          ${specRow('Featured', products, p => yesNo(p.isFeatured))}
+          ${specRow('On Sale', products, p => yesNo(p.compareAtPrice && p.compareAtPrice > p.price))}
+
+          <tr class="spec-section-row"><td colspan="${products.length + 1}">Ratings</td></tr>
+          ${specRow('Average Rating', products, p => stars(p.averageRating))}
+          ${specRow('Total Reviews', products, p => p.reviewCount ? `${p.reviewCount} review${p.reviewCount !== 1 ? 's' : ''}` : '<span class="spec-no">None yet</span>')}
+
+          <tr class="spec-section-row"><td colspan="${products.length + 1}">Description</td></tr>
+          <tr class="spec-row">
+            <td>Description</td>
+            ${products.map(p => `<td style="font-size:.78rem;color:var(--bark);line-height:1.6">${(p.description||'').substring(0,120)}${(p.description||'').length > 120 ? '…' : ''}</td>`).join('')}
+          </tr>
+
+          <tr class="spec-section-row"><td colspan="${products.length + 1}">Shipping & Returns</td></tr>
+          ${specRow('Free Shipping', products, p => yesNo(p.price >= 150))}
+          ${specRow('Free Returns', products, () => '<span class="spec-yes">✓ 30 days</span>')}
+          ${specRow('Warranty', products, () => '<span class="spec-yes">✓ 1 year</span>')}
+        </tbody>
+      </table>`;
+  });
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+let toastT;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
